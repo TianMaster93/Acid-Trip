@@ -1,6 +1,11 @@
-[gd_resource type="Theme" load_steps=6 format=3]
+[gd_resource type="Theme" load_steps=8 format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/LVDCGO__.TTF" id="1_font"]
+[ext_resource type="FontFile" path="res://assets/fonts/PressStart2P-Regular.ttf" id="2_fallback"]
+
+[sub_resource type="FontVariation" id="FontVariation_main"]
+base_font = ExtResource("1_font")
+fallbacks = [ExtResource("2_fallback")]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_normal"]
 content_margin_left = 6.0
@@ -67,7 +72,7 @@ corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
 [resource]
-default_font = ExtResource("1_font")
+default_font = SubResource("FontVariation_main")
 default_font_size = 10
 Button/colors/font_color = Color(0.96, 0.99, 0.92, 1)
 Button/colors/font_hover_color = Color(1, 1, 0.65, 1)

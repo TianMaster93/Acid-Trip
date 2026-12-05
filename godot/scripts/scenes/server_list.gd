@@ -217,8 +217,8 @@ func _build_ui() -> void:
 	var refresh_btn := Button.new()
 	refresh_btn.text = "RECARGAR"
 	refresh_btn.clip_text = true
-	refresh_btn.custom_minimum_size = Vector2(105, 40)
-	refresh_btn.add_theme_font_size_override("font_size", 10)
+	refresh_btn.custom_minimum_size = Vector2(122, 40)
+	refresh_btn.add_theme_font_size_override("font_size", 9)
 	refresh_btn.pressed.connect(_on_refresh_pressed)
 	top_actions.add_child(refresh_btn)
 
