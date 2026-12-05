@@ -1,20 +1,46 @@
 # Node.js / TypeScript server
 server/node_modules/
 server/dist/
+server/coverage/
+server/*.tsbuildinfo
 *.log
+npm-debug.log*
 .env
-.env.local
+.env.*
+!.env.example
 
 # Godot 4
+# Nota: godot/export_presets.cfg, *.import, *.uid y web/ se versionan intencionalmente
+# (web/ es publicado directamente como Static Site en Render).
 godot/.godot/
 godot/.import/
+godot/.mono/
+godot/data_*/
+godot/mono_crash.*.json
+godot/export_credentials.cfg
+godot/*.translation
 godot/*.apk
 godot/*.aab
+godot/*.ipa
+godot/*.dmg
 godot/*.exe
 godot/*.pck
+godot/*.x86_64
+godot/*.arm64
+godot/*.sh
+godot/*.tmp
 
-# OS / Editors
+# OS / Editors / Local agent config
 .DS_Store
+._*
 Thumbs.db
+ehthumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
 .vscode/
 .idea/
+.agents/
+.claude/
+.cursor/
