@@ -1,0 +1,11 @@
+{
+  "name": "render",
+  "displayName": "Render",
+  "description": "Connect to Render.com hosted MCP server to manage services, deploys, logs, and environment variables for Acid-Trip.",
+  "homepage": "https://render.com/docs/mcp-server",
+  "suggestedPrompts": [
+    "Lista mis servicios en Render",
+    "Crea o despliega el servicio web de Acid-Trip en Render",
+    "Revisa los logs del ultimo deploy en Render"
+  ]
+}
