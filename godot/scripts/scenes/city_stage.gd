@@ -157,14 +157,14 @@ func _build_ui() -> void:
 	_dist_label = Label.new()
 	_dist_label.text = "0/%d" % GameState.race_distance
 	_dist_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_dist_label.add_theme_font_size_override("font_size", 12)
+	_dist_label.add_theme_font_size_override("font_size", 10)
 	hud_hbox.add_child(_dist_label)
 
 	_time_label = Label.new()
 	_time_label.text = "0.00s"
 	_time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_time_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_time_label.add_theme_font_size_override("font_size", 13)
+	_time_label.add_theme_font_size_override("font_size", 10)
 	_time_label.add_theme_color_override("font_color", Color(0.84, 1.0, 0.2))
 	hud_hbox.add_child(_time_label)
 
@@ -172,13 +172,13 @@ func _build_ui() -> void:
 	_speed_label.text = "0 p/s"
 	_speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_speed_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_speed_label.add_theme_font_size_override("font_size", 12)
+	_speed_label.add_theme_font_size_override("font_size", 10)
 	hud_hbox.add_child(_speed_label)
 
 	var quit_btn := Button.new()
 	quit_btn.text = "X"
-	quit_btn.custom_minimum_size = Vector2(30, 26)
-	quit_btn.add_theme_font_size_override("font_size", 11)
+	quit_btn.custom_minimum_size = Vector2(28, 24)
+	quit_btn.add_theme_font_size_override("font_size", 10)
 	quit_btn.pressed.connect(_on_quit_pressed)
 	hud_hbox.add_child(quit_btn)
 
@@ -202,12 +202,14 @@ func _build_ui() -> void:
 	_swipe_pad.add_child(road)
 
 	_swipe_hint = Label.new()
-	_swipe_hint.text = "DESLIZA ABAJO PARA CORRER!\n(Multi-touch en celular | Espacio en PC)"
+	_swipe_hint.text = "DESLIZA ABAJO PARA CORRER\n(Multi-touch / Espacio en PC)"
 	_swipe_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_swipe_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_swipe_hint.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_swipe_hint.offset_left = 12.0
+	_swipe_hint.offset_right = -12.0
 	_swipe_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_swipe_hint.add_theme_font_size_override("font_size", 14)
+	_swipe_hint.add_theme_font_size_override("font_size", 11)
 	_swipe_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_swipe_pad.add_child(_swipe_hint)
 
@@ -222,7 +224,7 @@ func _build_ui() -> void:
 	_countdown_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_countdown_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_countdown_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_countdown_label.add_theme_font_size_override("font_size", 64)
+	_countdown_label.add_theme_font_size_override("font_size", 48)
 	_countdown_label.add_theme_color_override("font_color", Color(0.92, 1.0, 0.2))
 	_countdown_overlay.add_child(_countdown_label)
 
@@ -466,7 +468,7 @@ func _update_offline_bots(delta: float) -> void:
 			_offline_grace_elapsed = 0.0
 		_offline_grace_elapsed += delta
 		# Wait until grace expires AND local player either finished or grace doubled
-		var local_done := _local_runner != null and _local_runner.finished
+		var local_done: bool = _local_runner != null and bool(_local_runner.finished)
 		if (local_done and _offline_grace_elapsed >= 1.2) or _offline_grace_elapsed >= OFFLINE_GRACE_SECONDS:
 			_finish_offline_race()
 
@@ -476,12 +478,12 @@ func _update_online_runners(delta: float) -> void:
 		var r = runner
 		if r.is_local:
 			# Gently reconcile local prediction with authoritative server position
-			if absf(r.target_position - r.race_position) > 8.0 or r.finished:
-				r.race_position = lerpf(r.race_position, r.target_position, clampf(delta * 10.0, 0.0, 1.0))
+			if absf(float(r.target_position) - float(r.race_position)) > 8.0 or bool(r.finished):
+				r.race_position = lerpf(float(r.race_position), float(r.target_position), clampf(delta * 10.0, 0.0, 1.0))
 		else:
-			var prev := r.race_position
-			r.race_position = lerpf(r.race_position, r.target_position, clampf(delta * 10.0, 0.0, 1.0))
-			var est_speed := (r.race_position - prev) / maxf(delta, 0.001)
+			var prev: float = float(r.race_position)
+			r.race_position = lerpf(prev, float(r.target_position), clampf(delta * 10.0, 0.0, 1.0))
+			var est_speed: float = (float(r.race_position) - prev) / maxf(delta, 0.001)
 			r.update_animation(est_speed)
 
 
@@ -496,12 +498,12 @@ func _update_visual_positions_and_hud() -> void:
 
 	for pid in _runners.keys():
 		var r = _runners[pid]
-		var rel_steps := r.race_position - _local_runner.race_position
+		var rel_steps: float = float(r.race_position) - float(_local_runner.race_position)
 		r.position.x = anchor_x + rel_steps * 6.5
 
 		if _trackers.has(pid):
 			var tr: TextureRect = _trackers[pid]
-			var ratio := clampf(r.race_position / total_dist, 0.0, 1.0)
+			var ratio := clampf(float(r.race_position) / total_dist, 0.0, 1.0)
 			tr.position.x = 6.0 + ratio * track_w
 
 	_dist_label.text = "%d/%d" % [int(round(_local_runner.race_position)), GameState.race_distance]

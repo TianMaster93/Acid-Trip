@@ -92,6 +92,14 @@ func _ready() -> void:
 	_setup_music()
 
 
+func _exit_tree() -> void:
+	if _music_player != null:
+		_music_player.stop()
+		_music_player.stream = null
+	_sprite_frames_cache.clear()
+	_portrait_cache.clear()
+
+
 func _setup_music() -> void:
 	_music_player = AudioStreamPlayer.new()
 	add_child(_music_player)

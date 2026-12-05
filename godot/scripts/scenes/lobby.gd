@@ -45,7 +45,7 @@ func _disconnect_signals() -> void:
 
 func _build_ui() -> void:
 	var bg := TextureRect.new()
-	bg.texture = load("res://assets/sprites/menu/multiplayer_lobby_2.png")
+	bg.texture = load("res://assets/sprites/menu/multiplayer_lobby.png")
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -53,30 +53,32 @@ func _build_ui() -> void:
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 16)
-	margin.add_theme_constant_override("margin_right", 16)
-	margin.add_theme_constant_override("margin_top", 18)
-	margin.add_theme_constant_override("margin_bottom", 18)
+	margin.add_theme_constant_override("margin_left", 14)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_top", 64)
+	margin.add_theme_constant_override("margin_bottom", 14)
 	add_child(margin)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 10)
+	vbox.add_theme_constant_override("separation", 8)
 	margin.add_child(vbox)
 
 	_room_title = Label.new()
 	_room_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_room_title.add_theme_font_size_override("font_size", 22)
+	_room_title.clip_text = true
+	_room_title.add_theme_font_size_override("font_size", 16)
 	_room_title.add_theme_color_override("font_color", Color(0.84, 1.0, 0.2))
 	vbox.add_child(_room_title)
 
 	_room_meta = Label.new()
 	_room_meta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_room_meta.add_theme_font_size_override("font_size", 12)
+	_room_meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_room_meta.add_theme_font_size_override("font_size", 9)
 	vbox.add_child(_room_meta)
 
 	_error_label = Label.new()
 	_error_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_error_label.add_theme_font_size_override("font_size", 11)
+	_error_label.add_theme_font_size_override("font_size", 9)
 	_error_label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4))
 	_error_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(_error_label)
@@ -92,18 +94,21 @@ func _build_ui() -> void:
 
 	_players_vbox = VBoxContainer.new()
 	_players_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_players_vbox.add_theme_constant_override("separation", 8)
+	_players_vbox.add_theme_constant_override("separation", 6)
 	scroll.add_child(_players_vbox)
 
 	_action_btn = Button.new()
-	_action_btn.custom_minimum_size = Vector2(0, 48)
-	_action_btn.add_theme_font_size_override("font_size", 16)
+	_action_btn.clip_text = true
+	_action_btn.custom_minimum_size = Vector2(0, 44)
+	_action_btn.add_theme_font_size_override("font_size", 12)
 	_action_btn.pressed.connect(_on_action_pressed)
 	vbox.add_child(_action_btn)
 
 	var leave_btn := Button.new()
 	leave_btn.text = "SALIR DE SALA"
-	leave_btn.custom_minimum_size = Vector2(0, 42)
+	leave_btn.clip_text = true
+	leave_btn.custom_minimum_size = Vector2(0, 38)
+	leave_btn.add_theme_font_size_override("font_size", 10)
 	leave_btn.pressed.connect(_on_leave_pressed)
 	vbox.add_child(leave_btn)
 
@@ -112,10 +117,10 @@ func _refresh_room(room: Dictionary) -> void:
 	if room.is_empty():
 		return
 
-	var lock_txt := " | Privada" if bool(room.get("hasPassword", false)) else " | Publica"
+	var lock_txt := " | Priv" if bool(room.get("hasPassword", false)) else " | Pub"
 	_room_title.text = str(room.get("name", "Sala"))
 	var players: Array = room.get("players", [])
-	_room_meta.text = "%d pasos | %d/%d jugadores%s" % [
+	_room_meta.text = "%dp | %d/%d jug%s" % [
 		int(room.get("distance", 500)),
 		players.size(),
 		int(room.get("maxPlayers", 6)),
@@ -147,12 +152,12 @@ func _refresh_room(room: Dictionary) -> void:
 		_players_vbox.add_child(card)
 
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
+		row.add_theme_constant_override("separation", 8)
 		card.add_child(row)
 
 		var portrait := TextureRect.new()
 		portrait.texture = GameState.get_portrait_texture(p_char)
-		portrait.custom_minimum_size = Vector2(44, 44)
+		portrait.custom_minimum_size = Vector2(36, 36)
 		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		row.add_child(portrait)
@@ -163,21 +168,22 @@ func _refresh_room(room: Dictionary) -> void:
 		row.add_child(info)
 
 		var you_tag := " (Vos)" if p_id == GameState.client_id else ""
-		var host_tag := " [HOST]" if p_host else ""
 		var name_lbl := Label.new()
-		name_lbl.text = "%s%s%s" % [p_name, you_tag, host_tag]
-		name_lbl.add_theme_font_size_override("font_size", 14)
+		name_lbl.text = "%s%s" % [p_name, you_tag]
+		name_lbl.clip_text = true
+		name_lbl.add_theme_font_size_override("font_size", 10)
 		info.add_child(name_lbl)
 
 		var char_lbl := Label.new()
 		char_lbl.text = str(GameState.get_character_info(p_char)["name"])
-		char_lbl.add_theme_font_size_override("font_size", 10)
+		char_lbl.clip_text = true
+		char_lbl.add_theme_font_size_override("font_size", 8)
 		char_lbl.modulate = Color(0.85, 0.9, 0.85, 0.85)
 		info.add_child(char_lbl)
 
 		var badge := Label.new()
-		badge.text = "HOST" if p_host else ("LISTO" if p_ready else "ESPERANDO")
-		badge.add_theme_font_size_override("font_size", 12)
+		badge.text = "HOST" if p_host else ("LISTO" if p_ready else "ESPERA")
+		badge.add_theme_font_size_override("font_size", 9)
 		if p_host:
 			badge.add_theme_color_override("font_color", Color(1.0, 0.88, 0.25))
 		elif p_ready:
@@ -191,7 +197,7 @@ func _refresh_room(room: Dictionary) -> void:
 		_action_btn.disabled = not all_guests_ready
 	else:
 		_action_btn.disabled = false
-		_action_btn.text = "CANCELAR LISTO" if _is_local_ready else "MARCAR LISTO"
+		_action_btn.text = "NO LISTO" if _is_local_ready else "ESTOY LISTO"
 
 
 func _on_action_pressed() -> void:

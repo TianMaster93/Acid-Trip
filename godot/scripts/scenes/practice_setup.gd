@@ -24,20 +24,20 @@ func _build_ui() -> void:
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 18)
-	margin.add_theme_constant_override("margin_right", 18)
-	margin.add_theme_constant_override("margin_top", 22)
-	margin.add_theme_constant_override("margin_bottom", 22)
+	margin.add_theme_constant_override("margin_left", 14)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_top", 66)
+	margin.add_theme_constant_override("margin_bottom", 14)
 	add_child(margin)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 12)
+	vbox.add_theme_constant_override("separation", 10)
 	margin.add_child(vbox)
 
 	var title := Label.new()
 	title.text = "PRACTICA VS BOTS"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_font_size_override("font_size", 15)
 	title.add_theme_color_override("font_color", Color(0.84, 1.0, 0.2))
 	vbox.add_child(title)
 
@@ -45,23 +45,23 @@ func _build_ui() -> void:
 	var char_panel := PanelContainer.new()
 	vbox.add_child(char_panel)
 	var char_vbox := VBoxContainer.new()
-	char_vbox.add_theme_constant_override("separation", 8)
+	char_vbox.add_theme_constant_override("separation", 6)
 	char_panel.add_child(char_vbox)
 
 	var char_lbl := Label.new()
 	char_lbl.text = "TU PERSONAJE"
 	char_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	char_lbl.add_theme_font_size_override("font_size", 12)
+	char_lbl.add_theme_font_size_override("font_size", 9)
 	char_vbox.add_child(char_lbl)
 
 	var char_row := HBoxContainer.new()
 	char_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	char_row.add_theme_constant_override("separation", 10)
+	char_row.add_theme_constant_override("separation", 8)
 	char_vbox.add_child(char_row)
 
 	var prev_btn := Button.new()
 	prev_btn.text = "<"
-	prev_btn.custom_minimum_size = Vector2(44, 52)
+	prev_btn.custom_minimum_size = Vector2(38, 48)
 	prev_btn.pressed.connect(func(): _cycle_char(-1))
 	char_row.add_child(prev_btn)
 
@@ -71,18 +71,20 @@ func _build_ui() -> void:
 	char_row.add_child(mid)
 
 	_char_portrait = TextureRect.new()
-	_char_portrait.custom_minimum_size = Vector2(68, 68)
+	_char_portrait.custom_minimum_size = Vector2(58, 58)
 	_char_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_char_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	mid.add_child(_char_portrait)
 
 	_char_name_label = Label.new()
 	_char_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_char_name_label.clip_text = true
+	_char_name_label.add_theme_font_size_override("font_size", 10)
 	mid.add_child(_char_name_label)
 
 	var next_btn := Button.new()
 	next_btn.text = ">"
-	next_btn.custom_minimum_size = Vector2(44, 52)
+	next_btn.custom_minimum_size = Vector2(38, 48)
 	next_btn.pressed.connect(func(): _cycle_char(1))
 	char_row.add_child(next_btn)
 
@@ -90,24 +92,24 @@ func _build_ui() -> void:
 	var cfg_panel := PanelContainer.new()
 	vbox.add_child(cfg_panel)
 	var cfg_vbox := VBoxContainer.new()
-	cfg_vbox.add_theme_constant_override("separation", 10)
+	cfg_vbox.add_theme_constant_override("separation", 8)
 	cfg_panel.add_child(cfg_vbox)
 
 	var dist_lbl := Label.new()
-	dist_lbl.text = "DISTANCIA DE CARRERA"
-	dist_lbl.add_theme_font_size_override("font_size", 12)
+	dist_lbl.text = "DISTANCIA"
+	dist_lbl.add_theme_font_size_override("font_size", 9)
 	cfg_vbox.add_child(dist_lbl)
 
 	_distance_option = OptionButton.new()
-	_distance_option.add_item("Corta (250 pasos)", 250)
-	_distance_option.add_item("Media (500 pasos)", 500)
-	_distance_option.add_item("Larga (1000 pasos)", 1000)
+	_distance_option.add_item("Corta (250)", 250)
+	_distance_option.add_item("Media (500)", 500)
+	_distance_option.add_item("Larga (1000)", 1000)
 	_distance_option.selected = 1
 	cfg_vbox.add_child(_distance_option)
 
 	var bots_lbl := Label.new()
-	bots_lbl.text = "CANTIDAD DE BOTS"
-	bots_lbl.add_theme_font_size_override("font_size", 12)
+	bots_lbl.text = "BOTS RIVALES"
+	bots_lbl.add_theme_font_size_override("font_size", 9)
 	cfg_vbox.add_child(bots_lbl)
 
 	_bots_option = OptionButton.new()
@@ -118,7 +120,7 @@ func _build_ui() -> void:
 
 	var diff_lbl := Label.new()
 	diff_lbl.text = "DIFICULTAD"
-	diff_lbl.add_theme_font_size_override("font_size", 12)
+	diff_lbl.add_theme_font_size_override("font_size", 9)
 	cfg_vbox.add_child(diff_lbl)
 
 	_diff_option = OptionButton.new()
@@ -129,10 +131,10 @@ func _build_ui() -> void:
 	cfg_vbox.add_child(_diff_option)
 
 	var tip := Label.new()
-	tip.text = "Desliza hacia abajo en la pista (podes alternar dedos en celular) o usa Espacio / Flecha Abajo en PC."
+	tip.text = "Desliza abajo en la pista (multi-touch) o usa Espacio / Flecha Abajo en PC."
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tip.add_theme_font_size_override("font_size", 11)
+	tip.add_theme_font_size_override("font_size", 9)
 	vbox.add_child(tip)
 
 	var spacer := Control.new()
@@ -140,20 +142,24 @@ func _build_ui() -> void:
 	vbox.add_child(spacer)
 
 	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 10)
+	actions.add_theme_constant_override("separation", 8)
 	vbox.add_child(actions)
 
 	var back_btn := Button.new()
 	back_btn.text = "VOLVER"
+	back_btn.clip_text = true
 	back_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	back_btn.custom_minimum_size = Vector2(0, 46)
+	back_btn.custom_minimum_size = Vector2(0, 42)
+	back_btn.add_theme_font_size_override("font_size", 11)
 	back_btn.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
 	actions.add_child(back_btn)
 
 	var start_btn := Button.new()
 	start_btn.text = "CORRER!"
+	start_btn.clip_text = true
 	start_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	start_btn.custom_minimum_size = Vector2(0, 46)
+	start_btn.custom_minimum_size = Vector2(0, 42)
+	start_btn.add_theme_font_size_override("font_size", 11)
 	start_btn.pressed.connect(_on_start_pressed)
 	actions.add_child(start_btn)
 
