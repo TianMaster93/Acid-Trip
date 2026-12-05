@@ -2,11 +2,12 @@ import { createAcidTripServer } from "./server.js";
 
 async function main(): Promise<void> {
   const port = Number(process.env.PORT ?? 8080);
-  const host = process.env.HOST ?? "0.0.0.0";
+  const host = process.env.HOST;
 
   const handle = await createAcidTripServer({ port, host });
-  console.log(`[Acid-Trip WS] Listening on ws://${host}:${handle.port}`);
-  console.log(`[Acid-Trip WS] Health endpoint: http://${host}:${handle.port}/health`);
+  const displayHost = host ?? "localhost";
+  console.log(`[Acid-Trip WS] Listening on ws://${displayHost}:${handle.port} (IPv4 + IPv6)`);
+  console.log(`[Acid-Trip WS] Health endpoint: http://${displayHost}:${handle.port}/health`);
 
   const shutdown = async (signal: string): Promise<void> => {
     console.log(`[Acid-Trip WS] Received ${signal}, shutting down...`);

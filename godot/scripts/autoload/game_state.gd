@@ -1,7 +1,7 @@
 extends Node
 
 const SETTINGS_PATH := "user://settings.cfg"
-const DEFAULT_SERVER_URL := "ws://localhost:8080"
+const DEFAULT_SERVER_URL := "ws://127.0.0.1:8080"
 const DISTANCE_PRESETS := [250, 500, 1000]
 
 const CHARACTERS := [

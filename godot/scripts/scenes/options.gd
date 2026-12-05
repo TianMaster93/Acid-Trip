@@ -127,7 +127,7 @@ func _build_ui() -> void:
 
 	_url_input = LineEdit.new()
 	_url_input.text = GameState.server_url
-	_url_input.placeholder_text = "ws://localhost:8080"
+	_url_input.placeholder_text = "ws://127.0.0.1:8080"
 	_url_input.add_theme_font_size_override("font_size", 9)
 	net_vbox.add_child(_url_input)
 

@@ -32,6 +32,12 @@ func connect_to_server(url: String = "") -> int:
 	if target_url.is_empty():
 		target_url = GameState.server_url
 
+	# On Windows, localhost often resolves to IPv6 ::1 while Node/LAN servers bind IPv4.
+	if target_url.begins_with("ws://localhost:"):
+		target_url = target_url.replace("ws://localhost:", "ws://127.0.0.1:")
+	elif target_url == "ws://localhost":
+		target_url = "ws://127.0.0.1"
+
 	disconnect_from_server()
 	_peer = WebSocketPeer.new()
 	_last_url = target_url
@@ -40,7 +46,7 @@ func connect_to_server(url: String = "") -> int:
 	if err != OK:
 		_is_connecting = false
 		_is_connected = false
-		server_error.emit("CONNECT_FAILED", "No se pudo iniciar la conexión a %s" % target_url)
+		server_error.emit("CONNECT_FAILED", "No se pudo iniciar la conexion a %s" % target_url)
 		return err
 
 	_is_connecting = true

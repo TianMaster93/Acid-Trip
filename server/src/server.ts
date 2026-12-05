@@ -28,7 +28,7 @@ export async function createAcidTripServer(
   options: AcidTripServerOptions = {}
 ): Promise<AcidTripServerHandle> {
   const port = options.port ?? Number(process.env.PORT ?? 8080);
-  const host = options.host ?? process.env.HOST ?? "0.0.0.0";
+  const host = options.host ?? process.env.HOST;
   const heartbeatIntervalMs = options.heartbeatIntervalMs ?? 30_000;
   const startedAt = Date.now();
 
@@ -136,10 +136,15 @@ export async function createAcidTripServer(
 
   await new Promise<void>((resolve, reject) => {
     httpServer.once("error", reject);
-    httpServer.listen(port, host, () => {
+    const onListen = () => {
       httpServer.off("error", reject);
       resolve();
-    });
+    };
+    if (host) {
+      httpServer.listen(port, host, onListen);
+    } else {
+      httpServer.listen(port, onListen);
+    }
   });
 
   const address = httpServer.address() as AddressInfo;
