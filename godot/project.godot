@@ -18,6 +18,11 @@ config/name="Acid-Trip"
 config/description="Juego 2D multijugador de carreras de frutas con WebSockets"
 run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
+boot_splash/bg_color=Color(0.0431373, 0.054902, 0.0784314, 1)
+boot_splash/show_image=true
+boot_splash/image="res://assets/sprites/menu/lemon_icon.png"
+boot_splash/fullsize=false
+boot_splash/use_filter=false
 config/icon="res://assets/sprites/menu/lemon_icon.png"
 
 [autoload]
