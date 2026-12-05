@@ -88,8 +88,10 @@ var _portrait_cache: Dictionary = {}
 
 
 func _ready() -> void:
+	server_url = get_default_server_url()
 	load_settings()
 	_setup_music()
+	prewarm_server(false)
 
 
 func _exit_tree() -> void:
@@ -121,7 +123,61 @@ func apply_music_volume() -> void:
 		_music_player.volume_db = linear_to_db(clampf(music_volume, 0.0, 1.0))
 
 
+func get_default_server_url() -> String:
+	if OS.has_feature("web"):
+		var cfg_url: Variant = JavaScriptBridge.eval(
+			"(window.ACID_TRIP_CONFIG && typeof window.ACID_TRIP_CONFIG.serverUrl === 'string') ? window.ACID_TRIP_CONFIG.serverUrl : ''"
+		)
+		if typeof(cfg_url) == TYPE_STRING:
+			var clean_cfg: String = str(cfg_url).strip_edges()
+			if clean_cfg.begins_with("ws://") or clean_cfg.begins_with("wss://"):
+				return clean_cfg
+		var is_https: Variant = JavaScriptBridge.eval("window.location && window.location.protocol === 'https:'")
+		if typeof(is_https) == TYPE_BOOL and bool(is_https):
+			var host_val: Variant = JavaScriptBridge.eval("window.location ? window.location.host : ''")
+			if typeof(host_val) == TYPE_STRING and not str(host_val).is_empty():
+				return "wss://%s" % str(host_val)
+	return DEFAULT_SERVER_URL
+
+
+func get_health_url() -> String:
+	if OS.has_feature("web"):
+		var cfg_health: Variant = JavaScriptBridge.eval(
+			"(window.ACID_TRIP_CONFIG && typeof window.ACID_TRIP_CONFIG.healthUrl === 'string') ? window.ACID_TRIP_CONFIG.healthUrl : ''"
+		)
+		if typeof(cfg_health) == TYPE_STRING and not str(cfg_health).strip_edges().is_empty():
+			return str(cfg_health).strip_edges()
+
+	var base_url: String = server_url.strip_edges()
+	if base_url.begins_with("wss://"):
+		base_url = "https://" + base_url.substr(6)
+	elif base_url.begins_with("ws://"):
+		base_url = "http://" + base_url.substr(5)
+	else:
+		return ""
+
+	while base_url.ends_with("/"):
+		base_url = base_url.substr(0, base_url.length() - 1)
+	return base_url + "/health"
+
+
+func prewarm_server(force: bool = false) -> void:
+	if not OS.has_feature("web"):
+		return
+	var health_url: String = get_health_url()
+	if health_url.is_empty():
+		return
+	var escaped_url: String = health_url.replace("\\", "\\\\").replace("'", "\\'")
+	var force_js: String = "true" if force else "false"
+	JavaScriptBridge.eval(
+		"(function(){ if(!%s && window.__acidTripPrewarmed) return; window.__acidTripPrewarmed = true; try { fetch('%s', { mode: 'cors', cache: 'no-store' }).catch(function(){}); } catch(e) {} })();" % [force_js, escaped_url]
+	)
+
+
 func load_settings() -> void:
+	var default_url: String = get_default_server_url()
+	server_url = default_url
+
 	var cfg := ConfigFile.new()
 	if cfg.load(SETTINGS_PATH) != OK:
 		return
@@ -131,9 +187,13 @@ func load_settings() -> void:
 	var saved_char := str(cfg.get_value("player", "character", character_id))
 	if get_character_index(saved_char) != -1:
 		character_id = saved_char
-	server_url = str(cfg.get_value("network", "server_url", DEFAULT_SERVER_URL)).strip_edges()
-	if server_url.is_empty():
-		server_url = DEFAULT_SERVER_URL
+	var saved_url: String = str(cfg.get_value("network", "server_url", default_url)).strip_edges()
+	if saved_url.is_empty():
+		server_url = default_url
+	elif OS.has_feature("web") and default_url.begins_with("wss://") and (saved_url == DEFAULT_SERVER_URL or saved_url == "ws://localhost:8080"):
+		server_url = default_url
+	else:
+		server_url = saved_url
 	music_volume = clampf(float(cfg.get_value("audio", "music_volume", 0.6)), 0.0, 1.0)
 
 

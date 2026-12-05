@@ -1,5 +1,8 @@
 extends Control
 
+const MAX_AUTO_RETRIES: int = 12
+const RETRY_DELAY_SEC: float = 4.5
+
 var _status_label: Label
 var _error_label: Label
 var _name_input: LineEdit
@@ -7,6 +10,11 @@ var _char_portrait: TextureRect
 var _char_label: Label
 var _rooms_vbox: VBoxContainer
 var _selected_char_idx: int = 0
+var _retry_attempt: int = 0
+var _retry_timer: float = 0.0
+var _waiting_retry: bool = false
+var _connect_elapsed: float = 0.0
+var _ever_connected: bool = false
 
 # Create room modal
 var _create_modal: ColorRect
@@ -29,12 +37,42 @@ func _ready() -> void:
 	_connect_signals()
 
 	if NetworkClient.is_ws_connected():
+		_ever_connected = true
 		_set_status("Conectado: %s" % GameState.server_url, Color(0.55, 1.0, 0.45))
 		NetworkClient.send_hello(GameState.player_name, GameState.character_id)
 		NetworkClient.request_rooms()
 	else:
-		_set_status("Conectando...", Color(1.0, 0.9, 0.35))
-		NetworkClient.connect_to_server(GameState.server_url)
+		_begin_connection(false)
+
+
+func _process(delta: float) -> void:
+	if NetworkClient.is_ws_connecting():
+		_connect_elapsed += delta
+		if _connect_elapsed >= 4.0 and _retry_attempt == 0 and _is_remote_server():
+			_set_status("Despertando servidor... puede tardar ~40s", Color(1.0, 0.85, 0.3))
+	elif _waiting_retry:
+		_retry_timer -= delta
+		if _retry_timer <= 0.0:
+			_waiting_retry = false
+			_connect_elapsed = 0.0
+			GameState.prewarm_server(true)
+			NetworkClient.connect_to_server(GameState.server_url)
+
+
+func _is_remote_server() -> bool:
+	return GameState.server_url.begins_with("wss://") or OS.has_feature("web")
+
+
+func _begin_connection(reset_retries: bool) -> void:
+	if reset_retries:
+		_retry_attempt = 0
+	_waiting_retry = false
+	_connect_elapsed = 0.0
+	_set_status("Conectando...", Color(1.0, 0.9, 0.35))
+	if _is_remote_server():
+		_render_empty_rooms("Conectando al servidor...\nSi estuvo inactivo, puede tardar ~30-50s en despertar.")
+		GameState.prewarm_server(reset_retries)
+	NetworkClient.connect_to_server(GameState.server_url)
 
 
 func _exit_tree() -> void:
@@ -389,14 +427,34 @@ func _render_empty_rooms(text: String) -> void:
 
 
 func _on_ws_connected() -> void:
+	_retry_attempt = 0
+	_waiting_retry = false
+	_connect_elapsed = 0.0
+	_ever_connected = true
 	_error_label.text = ""
 	_set_status("Conectado: %s" % GameState.server_url, Color(0.55, 1.0, 0.45))
 	NetworkClient.request_rooms()
 
 
 func _on_ws_disconnected(reason: String) -> void:
+	if _is_remote_server() and not _ever_connected and _retry_attempt < MAX_AUTO_RETRIES:
+		_retry_attempt += 1
+		_waiting_retry = true
+		_retry_timer = RETRY_DELAY_SEC
+		_set_status(
+			"Despertando servidor... intento %d/%d" % [_retry_attempt, MAX_AUTO_RETRIES],
+			Color(1.0, 0.85, 0.3)
+		)
+		_render_empty_rooms("El servidor gratuito tarda ~30-50s en encender tras inactividad.\nReintentando automaticamente...")
+		GameState.prewarm_server(true)
+		return
+
+	_waiting_retry = false
 	_set_status("Desconectado (%s)" % reason, Color(1.0, 0.45, 0.4))
-	_render_empty_rooms("Sin conexion. Levanta el servidor Node.js y presiona RECARGAR.")
+	if _is_remote_server():
+		_render_empty_rooms("Sin conexion con el servidor. Presiona RECARGAR para reintentar.")
+	else:
+		_render_empty_rooms("Sin conexion. Levanta el servidor Node.js y presiona RECARGAR.")
 
 
 func _on_rooms_updated(rooms: Array) -> void:
@@ -488,11 +546,12 @@ func _on_refresh_pressed() -> void:
 	if NetworkClient.is_ws_connected():
 		NetworkClient.request_rooms()
 	else:
-		_set_status("Reconectando...", Color(1.0, 0.9, 0.35))
-		NetworkClient.connect_to_server(GameState.server_url)
+		_ever_connected = false
+		_begin_connection(true)
 
 
 func _on_back_pressed() -> void:
+	_waiting_retry = false
 	NetworkClient.disconnect_from_server()
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 

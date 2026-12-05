@@ -8,7 +8,6 @@ server/dist/
 # Godot 4
 godot/.godot/
 godot/.import/
-godot/export_presets.cfg
 godot/*.apk
 godot/*.aab
 godot/*.exe

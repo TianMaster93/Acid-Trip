@@ -38,6 +38,12 @@ func connect_to_server(url: String = "") -> int:
 	elif target_url == "ws://localhost":
 		target_url = "ws://127.0.0.1"
 
+	# Browsers serving the game over HTTPS block insecure ws:// to remote hosts (Mixed Content).
+	if OS.has_feature("web") and target_url.begins_with("ws://") and not target_url.begins_with("ws://127.0.0.1"):
+		var is_https: Variant = JavaScriptBridge.eval("window.location && window.location.protocol === 'https:'")
+		if typeof(is_https) == TYPE_BOOL and bool(is_https):
+			target_url = "wss://" + target_url.substr(5)
+
 	disconnect_from_server()
 	_peer = WebSocketPeer.new()
 	_last_url = target_url

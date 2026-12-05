@@ -90,8 +90,13 @@ describe("WebSocket server integration", () => {
 
     const healthRes = await fetch(`http://127.0.0.1:${server.port}/health`);
     expect(healthRes.status).toBe(200);
+    expect(healthRes.headers.get("access-control-allow-origin")).toBe("*");
     const healthJson = (await healthRes.json()) as { status: string; clients: number };
     expect(healthJson.status).toBe("ok");
+
+    const preflightRes = await fetch(`http://127.0.0.1:${server.port}/health`, { method: "OPTIONS" });
+    expect(preflightRes.status).toBe(204);
+    expect(preflightRes.headers.get("access-control-allow-origin")).toBe("*");
 
     const wsUrl = `ws://127.0.0.1:${server.port}`;
     const c1 = await TestWsClient.connect(wsUrl);

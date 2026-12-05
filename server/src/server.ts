@@ -45,20 +45,35 @@ export async function createAcidTripServer(
   const httpServer = http.createServer((req, res) => {
     const urlPath = (req.url ?? "/").split("?")[0];
 
-    if (req.method === "GET" && urlPath === "/health") {
-      const stats = roomManager.getStats();
-      const body = JSON.stringify({
-        status: "ok",
-        service: "acid-trip-server",
-        uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000),
-        ...stats,
-      });
-      res.writeHead(200, {
-        "Content-Type": "application/json; charset=utf-8",
+    if (urlPath === "/health") {
+      const corsHeaders = {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type",
         "Cache-Control": "no-store",
-      });
-      res.end(body);
-      return;
+      };
+
+      if (req.method === "OPTIONS") {
+        res.writeHead(204, corsHeaders);
+        res.end();
+        return;
+      }
+
+      if (req.method === "GET" || req.method === "HEAD") {
+        const stats = roomManager.getStats();
+        const body = JSON.stringify({
+          status: "ok",
+          service: "acid-trip-server",
+          uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000),
+          ...stats,
+        });
+        res.writeHead(200, {
+          ...corsHeaders,
+          "Content-Type": "application/json; charset=utf-8",
+        });
+        res.end(req.method === "HEAD" ? undefined : body);
+        return;
+      }
     }
 
     res.writeHead(404, { "Content-Type": "application/json; charset=utf-8" });

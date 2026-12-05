@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: acid-trip-server
+    runtime: node
+    plan: free
+    region: virginia
+    rootDir: server
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+
+  - type: web
+    name: acid-trip-web
+    runtime: static
+    buildCommand: >-
+      test -n "$WS_SERVER_HOST" &&
+      printf 'window.ACID_TRIP_CONFIG = {\n  serverUrl: "wss://%s",\n  healthUrl: "https://%s/health"\n};\n' "$WS_SERVER_HOST" "$WS_SERVER_HOST" > web/config.js
+    staticPublishPath: web
+    envVars:
+      - key: WS_SERVER_HOST
+        fromService:
+          type: web
+          name: acid-trip-server
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+    headers:
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache
+      - path: /config.js
+        name: Cache-Control
+        value: no-store
+      - path: /*.wasm
+        name: Cache-Control
+        value: public, max-age=86400
+      - path: /*.pck
+        name: Cache-Control
+        value: public, max-age=86400

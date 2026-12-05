@@ -127,15 +127,15 @@ func _build_ui() -> void:
 
 	_url_input = LineEdit.new()
 	_url_input.text = GameState.server_url
-	_url_input.placeholder_text = "ws://127.0.0.1:8080"
+	_url_input.placeholder_text = GameState.get_default_server_url()
 	_url_input.add_theme_font_size_override("font_size", 9)
 	net_vbox.add_child(_url_input)
 
 	var reset_url_btn := Button.new()
-	reset_url_btn.text = "USAR LOCALHOST"
+	reset_url_btn.text = "USAR POR DEFECTO"
 	reset_url_btn.clip_text = true
 	reset_url_btn.add_theme_font_size_override("font_size", 9)
-	reset_url_btn.pressed.connect(func(): _url_input.text = GameState.DEFAULT_SERVER_URL)
+	reset_url_btn.pressed.connect(func(): _url_input.text = GameState.get_default_server_url())
 	net_vbox.add_child(reset_url_btn)
 
 	# Audio panel

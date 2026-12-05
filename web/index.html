@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+		<meta name="theme-color" content="#0b0e14">
+		<title>Acid-Trip</title>
+		<style>
+			:root {
+				--bg-outer: #0b0e14;
+				--bg-glow: #18231d;
+				--accent: #d6ff33;
+				--accent-dim: #79a61a;
+				--track: #1f2833;
+				--text-main: #f2f7ec;
+				--text-muted: #9eb2a6;
+			}
+
+			*, *::before, *::after {
+				box-sizing: border-box;
+			}
+
+			html, body {
+				margin: 0;
+				padding: 0;
+				inline-size: 100%;
+				block-size: 100%;
+				background:
+					radial-gradient(circle at 50% 25%, var(--bg-glow) 0%, var(--bg-outer) 70%);
+				color: var(--text-main);
+				font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+				overflow: hidden;
+				overscroll-behavior: none;
+			}
+
+			.viewport-shell {
+				inline-size: 100dvw;
+				block-size: 100dvh;
+				display: grid;
+				place-items: center;
+				padding-block-start: env(safe-area-inset-top, 0px);
+				padding-block-end: env(safe-area-inset-bottom, 0px);
+				padding-inline-start: env(safe-area-inset-left, 0px);
+				padding-inline-end: env(safe-area-inset-right, 0px);
+			}
+
+			.stage {
+				position: relative;
+				aspect-ratio: 9 / 16;
+				block-size: min(100%, 100dvh);
+				max-inline-size: 100%;
+				background-color: #000;
+				border-radius: 16px;
+				overflow: hidden;
+				box-shadow:
+					0 0 0 1px rgb(214 255 51 / 0.18),
+					0 20px 60px rgb(0 0 0 / 0.72);
+			}
+
+			@media (max-aspect-ratio: 10 / 16), (max-width: 520px) {
+				.stage {
+					inline-size: 100%;
+					block-size: 100%;
+					aspect-ratio: auto;
+					border-radius: 0;
+					box-shadow: none;
+				}
+			}
+
+			#canvas {
+				display: block;
+				inline-size: 100%;
+				block-size: 100%;
+				border: 0;
+				touch-action: none;
+				user-select: none;
+				-webkit-user-select: none;
+				image-rendering: pixelated;
+			}
+
+			#canvas:focus {
+				outline: none;
+			}
+
+			#status {
+				position: absolute;
+				inset: 0;
+				background: linear-gradient(180deg, #10171f 0%, #090d12 100%);
+				display: flex;
+				flex-direction: column;
+				justify-content: center;
+				align-items: center;
+				gap: 1rem;
+				padding: 1.5rem;
+				visibility: hidden;
+			}
+
+			#status-splash {
+				max-inline-size: 42%;
+				max-block-size: 28%;
+				object-fit: contain;
+				image-rendering: pixelated;
+			}
+
+			#status-splash.show-image--false {
+				display: none;
+			}
+
+			#status-title {
+				margin: 0;
+				font-size: clamp(1.15rem, 0.9rem + 1.4vw, 1.55rem);
+				font-weight: 800;
+				letter-spacing: 0.08em;
+				color: var(--accent);
+				text-wrap: balance;
+				text-align: center;
+			}
+
+			#status-text {
+				margin: 0;
+				font-size: clamp(0.8rem, 0.72rem + 0.4vw, 0.95rem);
+				color: var(--text-muted);
+				text-align: center;
+				text-wrap: pretty;
+			}
+
+			#status-progress {
+				display: none;
+				inline-size: min(76%, 240px);
+				block-size: 10px;
+				appearance: none;
+				border: 0 solid;
+				border-radius: 1e5px;
+				overflow: clip;
+				background: var(--track);
+				box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.45);
+				container-type: inline-size;
+				--progress-bar-radius: 1e5px;
+				--progress-bar-indeterminate-size: 32%;
+				--progress-bar-indeterminate-animation-duration: 1.4s;
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				#status-progress {
+					--progress-bar-indeterminate-animation-duration: 10s;
+				}
+			}
+
+			#status-progress:indeterminate {
+				--progress-bar-animation: progress-bar-indeterminate var(--progress-bar-indeterminate-animation-duration) infinite linear;
+			}
+
+			#status-progress::-webkit-progress-bar {
+				background: transparent;
+			}
+
+			#status-progress::-webkit-progress-value {
+				background: linear-gradient(90deg, var(--accent-dim), var(--accent));
+				border-radius: var(--progress-bar-radius);
+				transition: inline-size 0.2s ease-out;
+				animation: var(--progress-bar-animation, revert-rule);
+			}
+
+			#status-progress::-moz-progress-bar {
+				background: linear-gradient(90deg, var(--accent-dim), var(--accent));
+				border-radius: var(--progress-bar-radius);
+				animation: var(--progress-bar-animation, revert-rule);
+			}
+
+			@keyframes progress-bar-indeterminate {
+				from, to {
+					inline-size: var(--progress-bar-indeterminate-size);
+					margin-right: auto;
+				}
+				from { translate: -100%; }
+				to { translate: 100cqi; }
+			}
+
+			#status-notice {
+				display: none;
+				background-color: #3d1c26;
+				border-radius: 0.75rem;
+				border: 1px solid #a8425c;
+				color: #f8e9ec;
+				line-height: 1.4;
+				max-inline-size: 90%;
+				overflow-wrap: break-word;
+				padding: 0.9rem 1rem;
+				text-align: center;
+				font-size: 0.875rem;
+			}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+	</head>
+	<body>
+		<main class="viewport-shell">
+			<div class="stage" id="stage">
+				<canvas id="canvas">
+					Tu navegador no soporta el elemento canvas requerido para jugar.
+				</canvas>
+
+				<noscript>
+					Activa JavaScript para jugar Acid-Trip en el navegador.
+				</noscript>
+
+				<div id="status">
+					<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="Acid-Trip">
+					<h1 id="status-title">ACID-TRIP</h1>
+					<progress id="status-progress" aria-label="Cargando Acid-Trip"></progress>
+					<p id="status-text" role="status" aria-live="polite">Cargando juego...</p>
+					<div id="status-notice" role="alert"></div>
+				</div>
+			</div>
+		</main>
+
+		<script src="config.js"></script>
+		<script>
+			(function prewarmOnlineServer() {
+				const cfg = window.ACID_TRIP_CONFIG;
+				if (!cfg || typeof cfg.healthUrl !== 'string' || !cfg.healthUrl) {
+					return;
+				}
+				window.__acidTripPrewarmed = true;
+				try {
+					fetch(cfg.healthUrl, { mode: 'cors', cache: 'no-store' }).catch(function () {});
+				} catch (_err) {
+					// Non-blocking warm-up for Render Free cold start.
+				}
+			}());
+		</script>
+		<script src="index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3452944,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const stage = document.getElementById('stage');
+	const canvas = document.getElementById('canvas');
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusText = document.getElementById('status-text');
+	const statusNotice = document.getElementById('status-notice');
+
+	function syncCanvasResolution() {
+		const rect = stage.getBoundingClientRect();
+		const dpr = Math.min(window.devicePixelRatio || 1, 2);
+		const targetW = Math.max(360, Math.round(rect.width * dpr));
+		const targetH = Math.max(640, Math.round(rect.height * dpr));
+		if (canvas.width !== targetW || canvas.height !== targetH) {
+			canvas.width = targetW;
+			canvas.height = targetH;
+		}
+	}
+
+	syncCanvasResolution();
+	if (typeof ResizeObserver !== 'undefined') {
+		new ResizeObserver(syncCanvasResolution).observe(stage);
+	}
+	window.addEventListener('resize', syncCanvasResolution, { passive: true });
+	window.addEventListener('orientationchange', syncCanvasResolution, { passive: true });
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			canvas.focus();
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusText.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('Ocurrio un error al iniciar el juego.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		const missingMsg = 'Tu navegador no soporta funciones requeridas para Acid-Trip:\n';
+		displayFailureNotice(missingMsg + missing.join('\n'));
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+					const pct = Math.min(100, Math.round((current / total) * 100));
+					statusText.textContent = 'Cargando juego... ' + pct + '%';
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+					statusText.textContent = 'Iniciando motor...';
+				}
+			},
+		}).then(() => {
+			syncCanvasResolution();
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>
+
