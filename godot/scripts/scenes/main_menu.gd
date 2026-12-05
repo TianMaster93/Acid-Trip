@@ -116,13 +116,14 @@ func _build_ui() -> void:
 	btn_options.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/options.tscn"))
 	vbox.add_child(btn_options)
 
-	var btn_exit := Button.new()
-	btn_exit.text = "SALIR"
-	btn_exit.clip_text = true
-	btn_exit.custom_minimum_size = Vector2(0, 38)
-	btn_exit.add_theme_font_size_override("font_size", 11)
-	btn_exit.pressed.connect(func(): get_tree().quit())
-	vbox.add_child(btn_exit)
+	if not OS.has_feature("web"):
+		var btn_exit := Button.new()
+		btn_exit.text = "SALIR"
+		btn_exit.clip_text = true
+		btn_exit.custom_minimum_size = Vector2(0, 38)
+		btn_exit.add_theme_font_size_override("font_size", 11)
+		btn_exit.pressed.connect(func(): get_tree().quit())
+		vbox.add_child(btn_exit)
 
 	var bottom_spacer := Control.new()
 	bottom_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
