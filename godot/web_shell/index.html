@@ -232,7 +232,7 @@
 		<script>
 const GODOT_CONFIG = $GODOT_CONFIG;
 const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
-const engine = new Engine(GODOT_CONFIG);
+const ACID_TRIP_PCK_VERSION = '__PCK_VERSION__';
 
 (function () {
 	const stage = document.getElementById('stage');
@@ -313,20 +313,35 @@ const engine = new Engine(GODOT_CONFIG);
 		displayFailureNotice(missingMsg + missing.join('\n'));
 	} else {
 		setStatusMode('progress');
-		engine.startGame({
-			'onProgress': function (current, total) {
-				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-					const pct = Math.min(100, Math.round((current / total) * 100));
-					statusText.textContent = 'Cargando juego... ' + pct + '%';
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
-					statusText.textContent = 'Iniciando motor...';
-				}
-			},
-		}).then(() => {
+
+		const exe = GODOT_CONFIG.executable || 'index';
+		const pckName = GODOT_CONFIG.mainPack || (exe + '.pck');
+		const hasHash = ACID_TRIP_PCK_VERSION && ACID_TRIP_PCK_VERSION.indexOf('__') !== 0;
+		const pckUrl = hasHash ? (pckName + '?v=' + ACID_TRIP_PCK_VERSION) : pckName;
+		if (GODOT_CONFIG.fileSizes && GODOT_CONFIG.fileSizes[pckName]) {
+			GODOT_CONFIG.fileSizes[pckUrl] = GODOT_CONFIG.fileSizes[pckName];
+		}
+
+		GODOT_CONFIG.onProgress = function (current, total) {
+			if (current > 0 && total > 0) {
+				statusProgress.value = current;
+				statusProgress.max = total;
+				const pct = Math.min(100, Math.round((current / total) * 100));
+				statusText.textContent = 'Cargando juego... ' + pct + '%';
+			} else {
+				statusProgress.removeAttribute('value');
+				statusProgress.removeAttribute('max');
+				statusText.textContent = 'Iniciando motor...';
+			}
+		};
+
+		const engine = new Engine(GODOT_CONFIG);
+		Promise.all([
+			engine.init(exe),
+			engine.preloadFile(pckUrl, pckName),
+		]).then(() => engine.start({
+			args: ['--main-pack', pckName].concat(GODOT_CONFIG.args || []),
+		})).then(() => {
 			syncCanvasResolution();
 			setStatusMode('hidden');
 		}, displayFailureNotice);

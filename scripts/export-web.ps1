@@ -25,6 +25,14 @@ if ($LASTEXITCODE -ne 0) {
   throw "Fallo la exportacion Web de Godot (codigo $LASTEXITCODE)."
 }
 
+# Stamp content hash of index.pck into index.html to guarantee mobile browsers bypass stale .pck cache
+$pckPath = Join-Path $webDir "index.pck"
+$pckHash = (Get-FileHash -Path $pckPath -Algorithm SHA256).Hash.Substring(0, 10).ToLowerInvariant()
+$htmlContent = Get-Content -Path $indexOut -Raw -Encoding UTF8
+$htmlContent = $htmlContent.Replace("__PCK_VERSION__", $pckHash)
+[System.IO.File]::WriteAllText($indexOut, $htmlContent, (New-Object System.Text.UTF8Encoding($false)))
+Write-Host "Cache-buster aplicado a index.pck: ?v=$pckHash"
+
 # Local default config.js (overwritten by Render Static Site buildCommand in production)
 $configJs = @"
 window.ACID_TRIP_CONFIG = {
